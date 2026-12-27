@@ -24,6 +24,15 @@ test('WebVTT escapes cue text once and SRT keeps literal text', () => {
   assert.deepEqual(J.parse(srt), cues);
 });
 
+test('WebVTT distinguishes literal angle brackets from markup and preserves direction marks', () => {
+  const header = 'WEBVTT\n\n00:00.000 --> 00:01.000\n';
+  const cues = J.parse(header + '&lrm;3 &lt; 5 &gt; 2 &rlm;&lt;name&gt;');
+  assert.equal(cues[0].text, '\u200e3 < 5 > 2 \u200f<name>');
+  assert.deepEqual(J.parse(J.format(cues, 'vtt')), cues);
+  assert.throws(() => J.parse(header + '<b>text</b>'), /서식/);
+  assert.equal(J.parse(header + '&amp;lrm;')[0].text, '&lrm;');
+});
+
 test('decode UTF-8, UTF-16 and CP949 bytes', () => {
   assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
   assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});

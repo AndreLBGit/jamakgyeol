@@ -204,14 +204,15 @@ const Jamak = (() => {
       return [cue];
     });
   }
+  const vttEntities = {amp:'&', lt:'<', gt:'>', nbsp:'\u00a0', lrm:'\u200e', rlm:'\u200f'};
   function parse(raw) {
     const s = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+    const vtt = /^WEBVTT(?:\s|$)/.test(s);
     let cues;
     if (/^</.test(s) && /<sync\b/i.test(s)) cues = smi(s);
     else if (/^[{[]/.test(s)) cues = whisper(s);
     else {
       const blocks = s.split(/\n[ \t]*\n+/);
-      const vtt = /^WEBVTT(?:\s|$)/.test(s);
       if (vtt) {
         if (blocks.shift().includes('-->')) fail('WEBVTT 헤더 뒤에 빈 줄을 넣어 주세요.');
       }
@@ -220,16 +221,18 @@ const Jamak = (() => {
         if (!lines[0].includes('-->')) lines.shift();
         const times = /^(\S+)\s+-->\s+(\S+)$/.exec((lines.shift() || '').trim());
         if (!times || lines.some(t=>t.includes('-->'))) fail((i+1)+'번 구간의 시간과 빈 줄을 확인하세요.');
-        const text = lines.join('\n').trim();
-        return {start:clock(times[1]), end:clock(times[2]), text:vtt ? unescape(text) : text};
+        return {start:clock(times[1]), end:clock(times[2]), text:lines.join('\n').trim()};
       });
     }
     if (!cues.length) fail('읽을 수 있는 자막이 없습니다.');
     cues.forEach(({start,end,text},i)=>{
       if (![start,end].every(Number.isSafeInteger) || start < 0 || start >= end)
         fail((i+1)+'번 시작과 종료 시간을 확인하세요.');
-      if (!text.trim() || /<[^>\n]+>|-->|(\n[ \t]*\n)/.test(text))
+      // Only the original cue can contain markup. Decoded brackets are literal text.
+      const plain = vtt ? text.replace(/&(amp|lt|gt|nbsp|lrm|rlm);/g, (_, name) => vttEntities[name]) : text;
+      if (!plain.trim() || /<[^>\n]+>|-->|(\n[ \t]*\n)/.test(text))
         fail((i+1)+'번은 서식 없는 일반 텍스트만 지원합니다.');
+      if (vtt) cues[i].text = plain;
       if (i && start < cues[i-1].start) fail((i+1)+'번 시작 시간이 앞 자막보다 이릅니다.');
     });
     return cues;
