@@ -33,6 +33,16 @@ test('WebVTT distinguishes literal angle brackets from markup and preserves dire
   assert.equal(J.parse(header + '&amp;lrm;')[0].text, '&lrm;');
 });
 
+test('WebVTT preserves nonbreaking spaces and decodes quotes once', () => {
+  const header = 'WEBVTT\n\n00:00.000 --> 00:01.000\n';
+  const cues = J.parse(header + '&nbsp;&quot;it&#39;s &#x27;ok&apos;&quot;&nbsp;');
+  assert.equal(cues[0].text, '\u00a0"it\'s \'ok\'"\u00a0');
+  assert.deepEqual(J.parse(J.format(cues, 'vtt')), cues);
+  assert.equal(J.parse(header + '&nbsp;')[0].text, '\u00a0');
+  assert.equal(J.parse(header + '&amp;#39;')[0].text, '&#39;');
+  assert.equal(J.parse(header + 'a&#10;&#10;b')[0].text, 'a  b');
+});
+
 test('decode UTF-8, UTF-16 and CP949 bytes', () => {
   assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
   assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});
