@@ -211,7 +211,8 @@ const Jamak = (() => {
     else if (/^[{[]/.test(s)) cues = whisper(s);
     else {
       const blocks = s.split(/\n[ \t]*\n+/);
-      if (/^WEBVTT(?:\s|$)/.test(s)) {
+      const vtt = /^WEBVTT(?:\s|$)/.test(s);
+      if (vtt) {
         if (blocks.shift().includes('-->')) fail('WEBVTT 헤더 뒤에 빈 줄을 넣어 주세요.');
       }
       cues = blocks.filter(b=>!/^NOTE(?:\s|$)/.test(b)).map((b,i)=>{
@@ -219,7 +220,8 @@ const Jamak = (() => {
         if (!lines[0].includes('-->')) lines.shift();
         const times = /^(\S+)\s+-->\s+(\S+)$/.exec((lines.shift() || '').trim());
         if (!times || lines.some(t=>t.includes('-->'))) fail((i+1)+'번 구간의 시간과 빈 줄을 확인하세요.');
-        return {start:clock(times[1]), end:clock(times[2]), text:lines.join('\n').trim()};
+        const text = lines.join('\n').trim();
+        return {start:clock(times[1]), end:clock(times[2]), text:vtt ? unescape(text) : text};
       });
     }
     if (!cues.length) fail('읽을 수 있는 자막이 없습니다.');
@@ -251,7 +253,7 @@ const Jamak = (() => {
     if (!['srt','vtt'].includes(kind)) fail('srt, vtt, smi 중에서 형식을 선택하세요.');
     const v = kind === 'vtt';
     return (v ? 'WEBVTT\n\n' : '') + cues.map(({start,end,text},i)=>
-      (v ? '' : (i+1)+'\n') + stamp(start,v)+' --> '+stamp(end,v)+'\n'+text
+      (v ? '' : (i+1)+'\n') + stamp(start,v)+' --> '+stamp(end,v)+'\n'+(v ? escape(text) : text)
     ).join('\n\n') + '\n';
   }
 

@@ -14,6 +14,16 @@ test('WebVTT example matches SRT cues', () => {
   assert.deepEqual(vtt, rain);
 });
 
+test('WebVTT escapes cue text once and SRT keeps literal text', () => {
+  const cues = [{start:0, end:1000, text:'Q&A 3 < 5\n&amp; 시간'}];
+  const vtt = J.format(cues, 'vtt');
+  assert.ok(vtt.endsWith('Q&amp;A 3 &lt; 5\n&amp;amp; 시간\n'));
+  assert.deepEqual(J.parse(vtt), cues);
+  const srt = J.format(cues, 'srt');
+  assert.ok(srt.endsWith(cues[0].text + '\n'));
+  assert.deepEqual(J.parse(srt), cues);
+});
+
 test('decode UTF-8, UTF-16 and CP949 bytes', () => {
   assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
   assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});
