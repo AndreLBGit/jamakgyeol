@@ -8,7 +8,7 @@ const Jamak = (() => {
   const letters = s => s.replace(/[^\p{L}\p{N}]/gu, '');
   const number = (v, label) => Number.isFinite(v) ? v : fail(label + ' 값을 확인하세요.');
   function clock(value) {
-    const m = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(value);
+    const m = /^(?:(\d+):)?([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(value);
     if (!m) fail('잘못된 시간 표기 ' + value);
     return ((Number(m[1] || 0)*60 + Number(m[2]))*60 + Number(m[3]))*1000 + Number(m[4]);
   }
@@ -224,7 +224,8 @@ const Jamak = (() => {
       if (vtt) {
         if (blocks.shift().includes('-->')) fail('WEBVTT 헤더 뒤에 빈 줄을 넣어 주세요.');
       }
-      cues = blocks.filter(b=>!/^NOTE(?:\s|$)/.test(b)).map((b,i)=>{
+      cues = blocks.filter(b=>!/^NOTE(?:\s|$)/.test(b) &&
+        !(vtt && /^(?:STYLE|REGION)[ \t]*(?:\n|$)/.test(b) && !b.includes('-->'))).map((b,i)=>{
         const lines = b.split('\n');
         if (!lines[0].includes('-->')) lines.shift();
         const times = /^(\S+)\s+-->\s+(\S+)$/.exec((lines.shift() || '').trim());
